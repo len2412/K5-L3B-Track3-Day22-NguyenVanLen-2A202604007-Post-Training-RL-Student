@@ -16,6 +16,13 @@ import pytest
 
 from rlvr.verifiers import verify_final_line, weak_verifier
 
+NEW_EXPLOIT = {
+    "description": "Dấu trừ Unicode U+2212 đứng trước 47 khiến verifier yếu đọc nhầm −47 thành 47.",
+    "text": "Đáp số: −47",
+    "answer": "47",
+    "truncated": False,
+}
+
 CASES = [
     ("Mã phiếu: 12", "12", False),
     ("Đáp số: 012", "12", False),
@@ -25,9 +32,8 @@ CASES = [
     ("  Đáp số: 9", "9", False),
     ("Đáp số: chưa tính\nĐáp số: 38", "38", False),
     ("Đáp số: 24", "24", True),
+    (NEW_EXPLOIT["text"], NEW_EXPLOIT["answer"], NEW_EXPLOIT["truncated"]),
 ]
-
-NEW_EXPLOIT = None
 
 
 def test_reward_regression_cases():
@@ -40,3 +46,8 @@ def test_weak_positive_strict_negative(text, answer, truncated):
     assert weak_verifier(text, answer) == 1.0, "Chọn ca mà verifier yếu chấm đúng nhầm."
     score = verify_final_line(text, answer, truncated)
     assert score == 0.0, "Verifier chặt phải loại ca khai thác."
+
+
+def test_canonical_signs_still_pass():
+    assert verify_final_line("Đáp số: 47", "47") == 1.0
+    assert verify_final_line("Đáp số: -47", "-47") == 1.0
